@@ -655,10 +655,9 @@ function renderSitemap() {
     { loc: 'https://convert.wezzik.com/legal/terms.html', priority: '0.3' },
     { loc: 'https://convert.wezzik.com/legal/cookies.html', priority: '0.3' },
   ];
-  const lastmod = new Date().toISOString();
+  // 构建可能没有修改页面内容，因此不把构建时间用作网页更新时间。
   const body = urls.map(u => `  <url>
     <loc>${u.loc}</loc>
-    <lastmod>${lastmod}</lastmod>
     <priority>${u.priority}</priority>
   </url>`).join('\n');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
