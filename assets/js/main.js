@@ -48,10 +48,15 @@
     const results = document.querySelector('[data-instant-results]');
     const UW = window.UnitWise || {};
     if (!UW.FEATURED_PAIRS) return;
-    const pairs = UW.FEATURED_PAIRS.map(p => {
-      const u1 = UW.UNIT_DATA[p.cat].units[p.from];
-      const u2 = UW.UNIT_DATA[p.cat].units[p.to];
-      return { ...p, label: `${u1.name} to ${u2.name}`, slug: p.slug };
+    if (!results) return;
+    results.setAttribute('aria-live', 'polite');
+    // 食材换算同时用到重量和体积。单项缺失时仍保留其他可用结果。
+    const pairs = UW.FEATURED_PAIRS.flatMap(p => {
+      const unit = key => UW.UNIT_DATA[p.cat]?.units[key] || UW.UNIT_DATA[p.cross]?.units[key];
+      const u1 = unit(p.from), u2 = unit(p.to);
+      if (!u1 || !u2) return [];
+      const material = p.material ? ' · ' + p.material : '';
+      return [{ ...p, label: u1.name + ' to ' + u2.name + material }];
     });
     input.addEventListener('input', e => {
       const q = e.target.value.trim().toLowerCase();
