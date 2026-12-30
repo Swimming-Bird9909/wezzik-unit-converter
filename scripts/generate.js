@@ -690,6 +690,25 @@ function main() {
   console.log(`→ Rendering sitemap.xml...`);
   renderSitemap();
 
+  // 资源长期缓存时，地址随文件内容变化，避免新版页面仍运行旧版脚本。
+  const versions = new Map();
+  for (const dir of ['', 'blog', 'legal', 'tools']) {
+    const folder = path.join(ROOT, dir);
+    if (!fs.existsSync(folder)) continue;
+    for (const name of fs.readdirSync(folder).filter(n => n.endsWith('.html'))) {
+      const htmlPath = path.join(folder, name);
+      const before = fs.readFileSync(htmlPath, 'utf8');
+      const after = before.replace(/((?:src|href)=")(\/assets\/(?:js|css)\/[a-zA-Z0-9._-]+\.(?:js|css))(?:\?v=[a-f0-9]+)?"/g, (_, prefix, asset) => {
+        if (!versions.has(asset)) {
+          const content = fs.readFileSync(path.join(ROOT, asset));
+          versions.set(asset, require('node:crypto').createHash('sha256').update(content).digest('hex').slice(0, 12));
+        }
+        return prefix + asset + '?v=' + versions.get(asset) + '"';
+      });
+      if (after !== before) fs.writeFileSync(htmlPath, after);
+    }
+  }
+
   console.log(`\nDone. Generated ${FEATURED_PAIRS.length} long-tail pages + ${Object.keys(UNIT_DATA).length} category pages + sitemap.`);
   console.log(`\nNext steps:`);
   console.log(`  1. preview locally:   open index.html in your browser`);
