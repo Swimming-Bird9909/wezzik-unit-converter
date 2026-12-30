@@ -48,13 +48,38 @@
     const results = document.querySelector('[data-instant-results]');
     const UW = window.UnitWise || {};
     if (!UW.FEATURED_PAIRS) return;
-    const pairs = UW.FEATURED_PAIRS.map(p => {
-      const u1 = UW.UNIT_DATA[p.cat].units[p.from];
-      const u2 = UW.UNIT_DATA[p.cat].units[p.to];
-      return { ...p, label: `${u1.name} to ${u2.name}`, slug: p.slug };
+    if (!results) return;
+    results.setAttribute('aria-live', 'polite');
+    results.id ||= 'uw-hits';
+    input.setAttribute('aria-controls', results.id);
+    input.setAttribute('aria-label', 'Find a conversion');
+    input.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      const first = results.querySelector('a');
+      if (event.key === 'Escape') { input.value = ''; results.replaceChildren(); }
+      if (!first) return;
+      if (event.key === 'ArrowDown') { event.preventDefault(); first.focus(); }
+      if (event.key === 'Enter') { event.preventDefault(); first.click(); }
+    });
+    results.addEventListener('keydown', event => {
+      const links = Array.from(results.querySelectorAll('a'));
+      const i = links.indexOf(event.target);
+      if (event.key === 'Escape') { results.replaceChildren(); input.focus(); return; }
+      if (!['ArrowUp', 'ArrowDown'].includes(event.key) || i < 0) return;
+      event.preventDefault();
+      const next = i + (event.key === 'ArrowUp' ? -1 : 1);
+      (next < 0 ? input : links[Math.min(next, links.length - 1)]).focus();
+    });
+    // 食材换算同时用到重量和体积。单项缺失时仍保留其他可用结果。
+    const pairs = UW.FEATURED_PAIRS.flatMap(p => {
+      const unit = key => UW.UNIT_DATA[p.cat]?.units[key] || UW.UNIT_DATA[p.cross]?.units[key];
+      const u1 = unit(p.from), u2 = unit(p.to);
+      if (!u1 || !u2) return [];
+      const material = p.material ? ' · ' + p.material : '';
+      return [{ ...p, label: u1.name + ' to ' + u2.name + material }];
     });
     input.addEventListener('input', e => {
-      const q = e.target.value.trim().toLowerCase();
+      const q = e.target.value.trim().toLowerCase().replace(/\s*(?:→|->)\s*/g,' to ').replace(/\s+/g,' ');
       if (!q) { results.innerHTML = ''; return; }
       const hits = pairs
         .map(p => {
